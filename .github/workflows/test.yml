@@ -1,0 +1,32 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        t3: ['0.1.10', latest, nightly]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: node build.mjs --check
+      - run: npm install --global t3@${{ matrix.t3 }}
+      - if: runner.os == 'Windows'
+        run: sh test.sh powershell install.ps1
+      - if: runner.os != 'Windows'
+        run: sh test.sh sh install.sh

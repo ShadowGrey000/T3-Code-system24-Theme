@@ -1,0 +1,127 @@
+/* system24 for T3 Code, after the Discord theme by refact0r (github.com/refact0r/system24).
+   Change only "Accent" and "Background" in the theme editor. Everything here follows them. */
+
+/* Neutral greys, mixed from the background and text of the theme. */
+:root {
+  --s24-line: color-mix(in oklab, var(--app-theme-canvas) 85%, var(--app-theme-text));
+  --s24-label: color-mix(in oklab, var(--app-theme-canvas) 45%, var(--app-theme-text));
+  --s24-hover: color-mix(in srgb, var(--app-theme-text) 6%, transparent);
+  --s24-active: color-mix(in srgb, var(--app-theme-text) 12%, transparent);
+  --s24-tint: color-mix(in srgb, var(--app-theme-accent) 12%, transparent);
+  --s24-gap: 10px;
+  --s24-top: 7px;
+  --radius: 0px !important;
+  --app-theme-text: oklch(88% 0 0) !important;
+  --app-theme-chrome: var(--app-theme-canvas) !important;
+  --app-theme-toolbar: var(--app-theme-canvas) !important;
+  --app-theme-sidebar: var(--app-theme-canvas) !important;
+  --app-theme-surface: color-mix(in oklab, var(--app-theme-canvas) 97%, var(--app-theme-text)) !important;
+  --app-theme-surface-raised: color-mix(in oklab, var(--app-theme-canvas) 95%, var(--app-theme-text)) !important;
+  --app-theme-surface-overlay: color-mix(in oklab, var(--app-theme-canvas) 97%, var(--app-theme-text)) !important;
+  --app-theme-toolbar-foreground: var(--app-theme-text) !important;
+  --app-theme-toolbar-border: var(--s24-line) !important;
+  --app-theme-toolbar-control: color-mix(in oklab, var(--app-theme-canvas) 95%, var(--app-theme-text)) !important;
+  --app-theme-toolbar-control-foreground: var(--app-theme-text) !important;
+  --app-theme-toolbar-control-hover: color-mix(in oklab, var(--app-theme-canvas) 88%, var(--app-theme-text)) !important;
+  --app-theme-text-muted: color-mix(in oklab, var(--app-theme-canvas) 32%, var(--app-theme-text)) !important;
+  --app-theme-muted-foreground: color-mix(in oklab, var(--app-theme-canvas) 32%, var(--app-theme-text)) !important;
+  --app-theme-secondary-label: color-mix(in oklab, var(--app-theme-canvas) 32%, var(--app-theme-text)) !important;
+  --app-theme-sidebar-muted-foreground: color-mix(in oklab, var(--app-theme-canvas) 32%, var(--app-theme-text)) !important;
+  --app-theme-icon-muted: color-mix(in oklab, var(--app-theme-canvas) 38%, var(--app-theme-text)) !important;
+  --app-theme-placeholder: color-mix(in oklab, var(--app-theme-canvas) 42%, var(--app-theme-text)) !important;
+  --app-theme-border: var(--s24-line) !important;
+  --app-theme-input: var(--s24-line) !important;
+  --app-theme-sidebar-border: var(--s24-line) !important;
+  --app-theme-secondary: color-mix(in oklab, var(--app-theme-canvas) 92%, var(--app-theme-text)) !important;
+  --app-theme-secondary-foreground: var(--app-theme-text) !important;
+  --app-theme-muted: color-mix(in oklab, var(--app-theme-canvas) 93%, var(--app-theme-text)) !important;
+  --app-theme-accent-surface: color-mix(in oklab, var(--app-theme-canvas) 88%, var(--app-theme-text)) !important;
+  --app-theme-accent-surface-foreground: var(--app-theme-text) !important;
+  --app-theme-sidebar-foreground: var(--app-theme-text) !important;
+  --app-theme-sidebar-control-surface: color-mix(in oklab, var(--app-theme-canvas) 93%, var(--app-theme-text)) !important;
+  --app-theme-sidebar-row-hover: var(--s24-hover) !important;
+  --app-theme-sidebar-row-active: var(--s24-active) !important;
+  --app-theme-sidebar-row-selected: var(--s24-active) !important;
+  --app-theme-message-surface: color-mix(in oklab, var(--app-theme-canvas) 88%, var(--app-theme-accent)) !important;
+  --app-theme-message-foreground: var(--app-theme-text) !important;
+  --app-theme-message-action: var(--app-theme-accent) !important;
+  --app-theme-message-action-foreground: var(--app-theme-accent-foreground) !important;
+  --app-theme-message-action-hover: color-mix(in oklab, var(--app-theme-accent) 85%, var(--app-theme-canvas)) !important;
+  --app-theme-code-background: color-mix(in oklab, var(--app-theme-canvas) 96%, var(--app-theme-text)) !important;
+  --app-theme-code-foreground: var(--app-theme-text) !important;
+  --app-theme-terminal-background: var(--app-theme-canvas) !important;
+  --app-theme-terminal-foreground: var(--app-theme-text) !important;
+}
+:root:not(.dark) { --app-theme-text: oklch(28% 0 0) !important; }
+
+/* No round corners, no shadows, no grain. */
+*, ::before, ::after { border-radius: 0 !important; }
+[data-slot="sidebar-inner"] { background-image: none !important; }
+body { letter-spacing: -.03ch; }
+
+/* Panels: a 2px frame with the name of the panel in its upper edge. */
+[data-slot="sidebar-container"] { padding: 0 calc(var(--s24-gap) / 2) var(--s24-gap) var(--s24-gap); border: 0 !important; }
+[data-slot="sidebar-inner"] { position: relative; }
+[data-slot="sidebar-inner"]::before, [data-chat-header]::before, [data-workspace-area="conversation"]::before {
+  content: ""; position: absolute; z-index: 1; pointer-events: none; border: 2px solid var(--s24-line);
+}
+[data-slot="sidebar-inner"]::before { inset: var(--s24-top) 0 0; z-index: 0; }
+[data-chat-header]::before { inset: var(--s24-top) var(--s24-gap) 0 calc(var(--s24-gap) / 2); }
+[data-chat-header][class*="native-controls-inset"]::before { right: var(--workspace-native-controls-inset, var(--s24-gap)); }
+[data-workspace-area="conversation"]::before { inset: var(--s24-gap) var(--s24-gap) var(--s24-gap) calc(var(--s24-gap) / 2); box-shadow: 0 calc(var(--s24-gap) * -1) var(--app-theme-canvas); /* hides scrolled text above the frame */ }
+[data-slot="sidebar-inner"]::after, [data-chat-header]::after, [data-workspace-area="conversation"]::after,
+[data-slot="composer-host"]::before, [data-thread-details-panel]::before {
+  position: absolute; z-index: 2; padding-inline: 5px; background: var(--app-theme-canvas); color: var(--s24-label);
+  font-size: 12px; line-height: 14px; font-weight: 500; pointer-events: none; transition: color .2s;
+}
+[data-slot="sidebar-inner"]::after { content: "threads"; top: calc(var(--s24-top) - 6px); left: 10px; }
+[data-chat-header]::after { content: "thread"; top: calc(var(--s24-top) - 6px); left: calc(var(--s24-gap) / 2 + 12px); }
+[data-workspace-area="conversation"]::after { content: "chat"; top: calc(var(--s24-gap) - 6px); left: calc(var(--s24-gap) / 2 + 12px); }
+[data-slot="composer-host"]::before { content: "input"; inset: -8px auto auto 12px; z-index: 11; width: auto; height: auto; border: 0; box-shadow: none; }
+[data-thread-details-panel]::before { content: "details"; top: -7px; left: 12px; }
+[data-thread-details-panel="inline"] { margin: var(--s24-gap) var(--s24-gap) 0 0; }
+
+/* The panel under the pointer, or the one in use, gets the accent. */
+[data-slot="sidebar-inner"]::before, [data-chat-header]::before, [data-thread-details-card] { transition: border-color .2s; }
+[data-slot="sidebar-inner"]:hover::before, [data-chat-header]:hover::before, [data-thread-details-panel]:hover [data-thread-details-card] { border-color: var(--app-theme-accent) !important; }
+[data-slot="sidebar-inner"]:hover::after, [data-chat-header]:hover::after, [data-thread-details-panel]:hover::before,
+[data-slot="composer-host"]:is(:hover, :focus-within)::before { color: var(--app-theme-accent); }
+
+[data-thread-details-card] { border: 2px solid var(--s24-line) !important; background: var(--app-theme-canvas) !important; backdrop-filter: none !important; box-shadow: none !important; }
+[data-slot="composer-host"] { box-shadow: 0 0 0 2px var(--s24-line) !important; background: var(--app-theme-canvas); transition: box-shadow .2s; }
+[data-slot="composer-host"]:is(:hover, :focus-within) { box-shadow: 0 0 0 2px var(--app-theme-accent) !important; }
+[data-thread-terminal-drawer] { border-top: 2px solid var(--s24-line) !important; }
+
+/* Windows and menus */
+[data-slot$="-popup"]:not([data-slot="media-dialog-popup"]) {
+  border: 2px solid var(--s24-line) !important; background: var(--app-theme-surface-overlay) !important; backdrop-filter: none !important; box-shadow: none !important;
+}
+
+/* Your messages look like a mention: an accent edge and a tint that fades out. */
+[data-user-message-bubble] { border-left: 4px solid var(--app-theme-accent) !important; background: linear-gradient(to right, var(--s24-tint) 40%, transparent) !important; }
+
+/* Text */
+.chat-markdown :is(h1, h2, h3, h4) { color: var(--app-theme-accent); }
+.chat-markdown :is(h1, h2, h3, h4)::before { content: "# "; opacity: .5; }
+.chat-markdown a { color: var(--app-theme-accent) !important; }
+.chat-markdown blockquote { border-left: 4px solid var(--s24-line) !important; }
+.chat-markdown :not(pre) > code { border: 1px solid var(--s24-line) !important; }
+.chat-markdown-codeblock { border: 2px solid var(--s24-line) !important; box-shadow: none !important; }
+::selection { background: color-mix(in srgb, var(--app-theme-accent) 35%, transparent); }
+
+/* Scrollbars */
+[data-slot="scroll-area-thumb"], ::-webkit-scrollbar-thumb { background: var(--s24-line) !important; }
+:is([data-slot="scroll-area-thumb"], ::-webkit-scrollbar-thumb):hover { background: var(--app-theme-accent) !important; }
+
+/* T3 Model Router follows the accent as well. */
+.t3-router-running, .t3-router-chat, .t3-router-tools, .t3-router-prompts { --router-accent: var(--app-theme-accent) !important; }
+
+/* From the "Prompt ticks" theme that this one replaces */
+[data-testid="timeline-minimap"] { opacity: 1 !important; }
+[data-testid="timeline-minimap"] [data-minimap-strip] { height: 2px; background: currentColor; opacity: .22; }
+[data-testid="timeline-minimap"] [data-minimap-strip][data-in-view="true"] { opacity: .76; }
+[data-testid="timeline-minimap"]:hover [data-minimap-strip] { opacity: .55; }
+[data-testid="timeline-minimap"]:hover [data-minimap-strip][data-in-view="true"] { opacity: 1; }
+
+/* Small windows: thinner gaps, so the input box stays inside the chat frame. */
+@media (max-width: 767px) { :root { --s24-gap: 4px; } }

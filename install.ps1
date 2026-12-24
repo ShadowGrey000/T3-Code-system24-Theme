@@ -1,0 +1,119 @@
+<#
+.SYNOPSIS
+  Installs the system24 theme in T3 Code on Windows and turns it on.
+.DESCRIPTION
+  irm https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Theme/main/install.ps1 | iex
+
+  T3 Code can stay open. Running it again updates the theme and keeps your accent color.
+.PARAMETER Accent
+  A color name (purple, blue, cyan, green, amber, red, pink) or #rrggbb. Skips the question.
+.PARAMETER Yes
+  Ask nothing.
+.PARAMETER Uninstall
+  Remove the theme and go back to T3 Code's own look.
+#>
+[CmdletBinding()]
+param([string]$Accent, [switch]$Yes, [switch]$Uninstall)
+# A child scope, so running this through iex leaves the caller's session as it was.
+& {
+    param($here)
+    $ErrorActionPreference = 'Stop'
+    $ProgressPreference = 'SilentlyContinue'
+    $source = 'https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Theme/main'
+    $colors = [ordered]@{ purple = '#bd8cda'; blue = '#7aa2f7'; cyan = '#6cc7d9'; green = '#7fc8a9'; amber = '#e0b26c'; red = '#e67e80'; pink = '#e58fb7' }
+    $t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $env:USERPROFILE '.t3' }
+    $themes = Join-Path $t3Home 'userdata\themes'
+    $installed = Join-Path $themes 'system24.json'
+
+    # Runs T3 Code's own command line: the t3 command, or the one inside the desktop app.
+    function Invoke-T3([string[]]$arguments) {
+        $command = Join-Path $t3Home 'bin\t3.cmd'
+        if (!(Test-Path -LiteralPath $command)) {
+            $found = Get-Command t3.cmd, t3.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            $command = if ($found) { $found.Source }
+        }
+        $before = $env:ELECTRON_RUN_AS_NODE, $env:T3CODE_HOME
+        # T3 Code writes notes to stderr. Windows PowerShell would turn those into errors.
+        $ErrorActionPreference = 'Continue'
+        try {
+            $env:T3CODE_HOME = $t3Home
+            if (!$command) {
+                $app = Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Programs\t3code*\T3 Code*.exe') -ErrorAction SilentlyContinue | Select-Object -First 1
+                if (!$app) { return }
+                $archive = 'server.asar', 'app.asar' | ForEach-Object { Join-Path $app.DirectoryName "resources\$_" } |
+                    Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+                if (!$archive) { return }
+                $command = $app.FullName
+                $arguments = @("$archive\apps\server\dist\bin.mjs") + $arguments
+                $env:ELECTRON_RUN_AS_NODE = '1'
+            }
+            $global:LASTEXITCODE = 0
+            $text = & $command @arguments 2>&1 | Out-String
+            if ($LASTEXITCODE -eq 0) { $text.Trim() }
+        } finally {
+            $env:ELECTRON_RUN_AS_NODE, $env:T3CODE_HOME = $before
+        }
+    }
+    function Resolve-Color($text) {
+        $text = "$text".Trim().ToLowerInvariant()
+        if ($colors.Contains($text)) { return $colors[$text] }
+        if ($text -match '^#?([0-9a-f]{6})$') { return "#$($Matches[1])" }
+    }
+    function Read-Accent($path) {
+        if ((Test-Path -LiteralPath $path) -and [IO.File]::ReadAllText($path) -match '"accent":\s*"(#[0-9a-fA-F]{6})"') { $Matches[1] }
+    }
+
+    if ($Uninstall) {
+        if (!(Test-Path -LiteralPath $installed)) { Write-Host 'The system24 theme is not installed.'; return }
+        if ("$(Invoke-T3 'theme', 'show')" -match 'Environment theme: "system24"') { $null = Invoke-T3 'theme', 'clear' }
+        Remove-Item -LiteralPath $installed
+        Write-Host 'system24 removed.' -ForegroundColor Green
+        return
+    }
+
+    if (!(Test-Path -LiteralPath (Split-Path $themes))) { throw "T3 Code has not been set up in $t3Home. Open it once, then run this again." }
+    if ($Accent) {
+        $color = Resolve-Color $Accent
+        if (!$color) { throw "'$Accent' is not a color. Use $($colors.Keys -join ', ') or #rrggbb." }
+    } else {
+        $current = Read-Accent $installed
+        $color = if ($current) { $current } else { $colors.purple }
+        while (!$Yes) {
+            $keep = if ($current) { "keep $current" } else { 'purple' }
+            $answer = Read-Host "  Accent color: $($colors.Keys -join ', ') or #rrggbb. Enter for $keep"
+            if (!$answer.Trim()) { break }
+            $picked = Resolve-Color $answer
+            if ($picked) { $color = $picked; break }
+            Write-Host "  '$answer' is not a color." -ForegroundColor Yellow
+        }
+    }
+
+    $work = Join-Path ([IO.Path]::GetTempPath()) ('t3-system24-' + [guid]::NewGuid())
+    New-Item -ItemType Directory -Path $work | Out-Null
+    try {
+        $file = Join-Path $work 'system24.json'
+        if ($here -and (Test-Path -LiteralPath (Join-Path $here 'system24.json'))) {
+            Copy-Item -LiteralPath (Join-Path $here 'system24.json') -Destination $file
+        } else {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -UseBasicParsing "$source/system24.json" -OutFile $file
+        }
+        # Only the accent changes, so the text is edited instead of parsed and written again.
+        $text = [IO.File]::ReadAllText($file)
+        [IO.File]::WriteAllText($file, ([regex]'"accent":\s*"[^"]*"').Replace($text, "`"accent`": `"$color`"", 1))
+
+        if (Invoke-T3 'theme', 'set', $file) {
+            Write-Host 'system24 is on. T3 Code switches to it by itself.' -ForegroundColor Green
+        } else {
+            New-Item -ItemType Directory -Path $themes -Force | Out-Null
+            Copy-Item -LiteralPath $file -Destination $installed -Force
+            Write-Host 'system24 is installed. Turn it on in T3 Code: Settings, Appearance, system24.' -ForegroundColor Yellow
+        }
+        if ("$(Invoke-T3 '--version')" -match '(\d+)\.(\d+)\.(\d+)' -and [version]$Matches[0] -lt [version]'0.1.10') {
+            Write-Host "T3 Code $($Matches[0]) uses only the colors. Update it to 0.1.10 or newer for the frames and labels." -ForegroundColor Yellow
+        }
+        Write-Host '  Another accent later: run this again, or duplicate the theme in Settings, Appearance.'
+    } finally {
+        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+} $PSScriptRoot
