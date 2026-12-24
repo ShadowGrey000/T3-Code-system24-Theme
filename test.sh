@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs, recolors and removes the theme with the t3 on PATH, in a temporary data folder.
+# Installs, recolors and removes both themes with the t3 on PATH, in a temporary data folder.
 # Usage: sh test.sh sh install.sh   or   sh test.sh powershell install.ps1
 set -eu
 shell=$1 script=$2
@@ -9,6 +9,7 @@ export T3CODE_HOME
 trap 'rm -rf "$T3CODE_HOME"' EXIT
 mkdir "$T3CODE_HOME/userdata"
 theme=$T3CODE_HOME/userdata/themes/system24.json
+shadow=$T3CODE_HOME/userdata/themes/shadow.json
 settings=$T3CODE_HOME/userdata/settings.json
 
 case $script in
@@ -25,7 +26,18 @@ grep -q '"accent": "#7fc8a9"' "$theme" || fail 'a named accent'
 run ${dash}yes
 grep -q '"accent": "#7fc8a9"' "$theme" || fail 'an update keeps the accent'
 if run ${dash}accent mauve; then fail 'an unknown color is refused'; fi
+run ${dash}theme SHADOW ${dash}yes
+grep -q '"accent": "#79c7d6"' "$shadow" || fail 'cyan is the first accent of SHADOW'
+grep -q '"defaultTheme": "shadow"' "$settings" || fail 'T3 Code uses SHADOW'
+[ -f "$theme" ] || fail 'SHADOW leaves system24 in place'
+run ${dash}uninstall ${dash}theme system24
+[ ! -f "$theme" ] || fail 'only system24 is removed'
+grep -q '"defaultTheme": "shadow"' "$settings" || fail 'SHADOW stays on'
+run ${dash}accent red
+grep -q '"accent": "#e67e80"' "$shadow" || fail 'an update without a name keeps SHADOW'
+if run ${dash}theme mauve ${dash}yes; then fail 'an unknown theme is refused'; fi
+run ${dash}theme system24 ${dash}yes
 run ${dash}uninstall
-[ ! -f "$theme" ] || fail 'the theme is removed'
-if grep system24 "$settings"; then fail 'T3 Code forgets the theme'; fi
+[ ! -f "$theme" ] && [ ! -f "$shadow" ] || fail 'both themes are removed'
+if grep -E 'system24|shadow' "$settings"; then fail 'T3 Code forgets the theme'; fi
 echo 'Install, recolor, update and removal work'

@@ -1,19 +1,21 @@
 <#
 .SYNOPSIS
-  Installs the system24 theme in T3 Code on Windows and turns it on.
+  Installs the system24 or SHADOW theme in T3 Code on Windows and turns it on.
 .DESCRIPTION
   irm https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Theme/main/install.ps1 | iex
 
   T3 Code can stay open. Running it again updates the theme and keeps your accent color.
+.PARAMETER Theme
+  system24 or shadow. Skips the question.
 .PARAMETER Accent
   A color name (purple, blue, cyan, green, amber, red, pink) or #rrggbb. Skips the question.
 .PARAMETER Yes
   Ask nothing.
 .PARAMETER Uninstall
-  Remove the theme and go back to T3 Code's own look.
+  Remove both themes, or only the one named with -Theme, and go back to T3 Code's own look.
 #>
 [CmdletBinding()]
-param([string]$Accent, [switch]$Yes, [switch]$Uninstall)
+param([ValidateSet('system24', 'shadow')][string]$Theme, [string]$Accent, [switch]$Yes, [switch]$Uninstall)
 # A child scope, so running this through iex leaves the caller's session as it was.
 & {
     param($here)
@@ -23,7 +25,8 @@ param([string]$Accent, [switch]$Yes, [switch]$Uninstall)
     $colors = [ordered]@{ purple = '#bd8cda'; blue = '#7aa2f7'; cyan = '#6cc7d9'; green = '#7fc8a9'; amber = '#e0b26c'; red = '#e67e80'; pink = '#e58fb7' }
     $t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $env:USERPROFILE '.t3' }
     $themes = Join-Path $t3Home 'userdata\themes'
-    $installed = Join-Path $themes 'system24.json'
+    $names = [ordered]@{ system24 = 'system24'; shadow = 'SHADOW' }
+    function Get-Installed($id) { Join-Path $themes "$id.json" }
 
     # Runs T3 Code's own command line: the t3 command, or the one inside the desktop app.
     function Invoke-T3([string[]]$arguments) {
@@ -64,22 +67,42 @@ param([string]$Accent, [switch]$Yes, [switch]$Uninstall)
     }
 
     if ($Uninstall) {
-        if (!(Test-Path -LiteralPath $installed)) { Write-Host 'The system24 theme is not installed.'; return }
-        if ("$(Invoke-T3 'theme', 'show')" -match 'Environment theme: "system24"') { $null = Invoke-T3 'theme', 'clear' }
-        Remove-Item -LiteralPath $installed
-        Write-Host 'system24 removed.' -ForegroundColor Green
+        $wanted = if ($Theme) { $Theme.ToLowerInvariant() } else { $names.Keys }
+        $remove = @($wanted | Where-Object { Test-Path -LiteralPath (Get-Installed $_) })
+        if (!$remove) { Write-Host "Not installed: $(@($wanted | ForEach-Object { $names[$_] }) -join ', ')."; return }
+        if ("$(Invoke-T3 'theme', 'show')" -match "Environment theme: `"($($remove -join '|'))`"") { $null = Invoke-T3 'theme', 'clear' }
+        foreach ($id in $remove) {
+            Remove-Item -LiteralPath (Get-Installed $id)
+            Write-Host "$($names[$id]) removed." -ForegroundColor Green
+        }
         return
     }
 
     if (!(Test-Path -LiteralPath (Split-Path $themes))) { throw "T3 Code has not been set up in $t3Home. Open it once, then run this again." }
+    $id = "$Theme".ToLowerInvariant()
+    if (!$id) {
+        # An update without a question keeps SHADOW when that is the only one installed.
+        $id = if ((Test-Path -LiteralPath (Get-Installed 'shadow')) -and !(Test-Path -LiteralPath (Get-Installed 'system24'))) { 'shadow' } else { 'system24' }
+        while (!$Yes -and !$Accent) {
+            $answer = (Read-Host "  Theme: $($names.Keys -join ' or '). Enter for $id").Trim().ToLowerInvariant()
+            if (!$answer) { break }
+            if ($names.Contains($answer)) { $id = $answer; break }
+            Write-Host "  '$answer' is not one of the themes." -ForegroundColor Yellow
+        }
+    }
+    $name = $names[$id]
+    $installed = Get-Installed $id
+    $first = 'purple'
+    if ($id -eq 'shadow') { $first = 'cyan'; $colors.cyan = '#79c7d6' }
+
     if ($Accent) {
         $color = Resolve-Color $Accent
         if (!$color) { throw "'$Accent' is not a color. Use $($colors.Keys -join ', ') or #rrggbb." }
     } else {
         $current = Read-Accent $installed
-        $color = if ($current) { $current } else { $colors.purple }
+        $color = if ($current) { $current } else { $colors[$first] }
         while (!$Yes) {
-            $keep = if ($current) { "keep $current" } else { 'purple' }
+            $keep = if ($current) { "keep $current" } else { $first }
             $answer = Read-Host "  Accent color: $($colors.Keys -join ', ') or #rrggbb. Enter for $keep"
             if (!$answer.Trim()) { break }
             $picked = Resolve-Color $answer
@@ -91,23 +114,23 @@ param([string]$Accent, [switch]$Yes, [switch]$Uninstall)
     $work = Join-Path ([IO.Path]::GetTempPath()) ('t3-system24-' + [guid]::NewGuid())
     New-Item -ItemType Directory -Path $work | Out-Null
     try {
-        $file = Join-Path $work 'system24.json'
-        if ($here -and (Test-Path -LiteralPath (Join-Path $here 'system24.json'))) {
-            Copy-Item -LiteralPath (Join-Path $here 'system24.json') -Destination $file
+        $file = Join-Path $work "$id.json"
+        if ($here -and (Test-Path -LiteralPath (Join-Path $here "$id.json"))) {
+            Copy-Item -LiteralPath (Join-Path $here "$id.json") -Destination $file
         } else {
             [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-            Invoke-WebRequest -UseBasicParsing "$source/system24.json" -OutFile $file
+            Invoke-WebRequest -UseBasicParsing "$source/$id.json" -OutFile $file
         }
         # Only the accent changes, so the text is edited instead of parsed and written again.
         $text = [IO.File]::ReadAllText($file)
         [IO.File]::WriteAllText($file, ([regex]'"accent":\s*"[^"]*"').Replace($text, "`"accent`": `"$color`"", 1))
 
         if (Invoke-T3 'theme', 'set', $file) {
-            Write-Host 'system24 is on. T3 Code switches to it by itself.' -ForegroundColor Green
+            Write-Host "$name is on. T3 Code switches to it by itself." -ForegroundColor Green
         } else {
             New-Item -ItemType Directory -Path $themes -Force | Out-Null
             Copy-Item -LiteralPath $file -Destination $installed -Force
-            Write-Host 'system24 is installed. Turn it on in T3 Code: Settings, Appearance, system24.' -ForegroundColor Yellow
+            Write-Host "$name is installed. Turn it on in T3 Code: Settings, Appearance, $name." -ForegroundColor Yellow
         }
         if ("$(Invoke-T3 '--version')" -match '(\d+)\.(\d+)\.(\d+)' -and [version]$Matches[0] -lt [version]'0.1.10') {
             Write-Host "T3 Code $($Matches[0]) uses only the colors. Update it to 0.1.10 or newer for the frames and labels." -ForegroundColor Yellow
