@@ -148,8 +148,8 @@ It adds `system24.json` or `shadow.json` to `~/.t3/userdata/themes` and makes it
 
 GitHub Actions runs `test.sh` with three T3 Code versions on Windows, macOS and Linux after every change.
 
-## Credits
+## Credits and license
 
 Design after [system24](https://github.com/refact0r/system24) by refact0r (MIT). This is separate CSS written for T3 Code. It is not affiliated with refact0r, T3 Code or Discord.
 
-[Personal use terms](LICENSE)
+Copyright © 2026 ShadowGrey000. All Rights Reserved. Free for personal, non-commercial use. See [LICENSE](LICENSE) for details.
