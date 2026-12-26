@@ -15,7 +15,8 @@
   Remove both themes, or only the one named with -Theme, and go back to T3 Code's own look.
 #>
 [CmdletBinding()]
-param([ValidateSet('system24', 'shadow')][string]$Theme, [string]$Accent, [switch]$Yes, [switch]$Uninstall)
+# No validation attributes here: iex applies them to the empty defaults and fails.
+param([string]$Theme, [string]$Accent, [switch]$Yes, [switch]$Uninstall)
 # A child scope, so running this through iex leaves the caller's session as it was.
 & {
     param($here)
@@ -65,6 +66,8 @@ param([ValidateSet('system24', 'shadow')][string]$Theme, [string]$Accent, [switc
     function Read-Accent($path) {
         if ((Test-Path -LiteralPath $path) -and [IO.File]::ReadAllText($path) -match '"accent":\s*"(#[0-9a-fA-F]{6})"') { $Matches[1] }
     }
+
+    if ($Theme -and !$names.Contains($Theme.ToLowerInvariant())) { throw "'$Theme' is not a theme. Use $($names.Keys -join ' or ')." }
 
     if ($Uninstall) {
         $wanted = if ($Theme) { $Theme.ToLowerInvariant() } else { $names.Keys }

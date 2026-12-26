@@ -18,6 +18,15 @@ case $script in
 esac
 fail() { echo "Failed: $1"; exit 1; }
 
+# The command of the README: the script comes through a pipe, and Enter answers both questions.
+# It downloads the published theme, so only the script itself is the one under test.
+case $script in
+    *.ps1)
+        printf '\n\n' | "$shell" -NoProfile -ExecutionPolicy Bypass -Command "Get-Content -Raw '$script' | iex"
+        grep -q '"accent": "#bd8cda"' "$theme" || fail 'the piped command installs system24'
+        run -Uninstall ;;
+esac
+
 run ${dash}yes
 grep -q '"accent": "#bd8cda"' "$theme" || fail 'purple is the first accent'
 grep -q '"defaultTheme": "system24"' "$settings" || fail 'T3 Code uses the theme'
