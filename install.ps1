@@ -5,6 +5,8 @@
   irm https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Theme/main/install.ps1 | iex
 
   T3 Code can stay open. Running it again updates the theme and keeps your accent color.
+  It first asks if you also want T3 Model Router or the usage of all your accounts in T3 Code.
+  They have their own installer. -Theme, -Accent and -Yes skip that question.
 .PARAMETER Theme
   system24 or shadow. Skips the question.
 .PARAMETER Accent
@@ -23,6 +25,7 @@ param([string]$Theme, [string]$Accent, [switch]$Yes, [switch]$Uninstall)
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     $source = 'https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Theme/main'
+    $routerSetup = 'https://github.com/ShadowGrey000/T3-Model-Router/releases/latest/download/install.ps1'
     $colors = [ordered]@{ purple = '#bd8cda'; blue = '#7aa2f7'; cyan = '#6cc7d9'; green = '#7fc8a9'; amber = '#e0b26c'; red = '#e67e80'; pink = '#e58fb7' }
     $t3Home = if ($env:T3CODE_HOME) { $env:T3CODE_HOME } else { Join-Path $env:USERPROFILE '.t3' }
     $themes = Join-Path $t3Home 'userdata\themes'
@@ -58,6 +61,16 @@ param([string]$Theme, [string]$Accent, [switch]$Yes, [switch]$Uninstall)
             $env:ELECTRON_RUN_AS_NODE, $env:T3CODE_HOME = $before
         }
     }
+    # T3 Model Router and the account usage cards come from the router's installer.
+    function Install-Others {
+        Write-Host ''
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+            & ([scriptblock]::Create((Invoke-RestMethod -UseBasicParsing $routerSetup))) -Install $others
+        } catch {
+            Write-Host "  T3 Model Router setup stopped. $($_.Exception.Message)" -ForegroundColor Yellow
+        }
+    }
     function Resolve-Color($text) {
         $text = "$text".Trim().ToLowerInvariant()
         if ($colors.Contains($text)) { return $colors[$text] }
@@ -79,6 +92,28 @@ param([string]$Theme, [string]$Accent, [switch]$Yes, [switch]$Uninstall)
             Write-Host "$($names[$id]) removed." -ForegroundColor Green
         }
         return
+    }
+
+    # The router's installer offers the same three parts and sets T3_THEME_ONLY when it runs this one.
+    $others = @()
+    if (!$Theme -and !$Accent -and !$Yes -and !$env:T3_THEME_ONLY -and [Environment]::Is64BitOperatingSystem) {
+        Write-Host ''
+        Write-Host 'T3 Code system24 setup' -ForegroundColor Green
+        Write-Host '  1  T3 Model Router' -ForegroundColor Cyan
+        Write-Host '     Picks the account, model and effort of your requests. App, MCP server and T3 Code extension'
+        Write-Host '  2  T3 Code system24' -ForegroundColor Cyan
+        Write-Host '     A terminal look for all of T3 Code: system24 or SHADOW, with an accent color you choose'
+        Write-Host '  3  Account usage' -ForegroundColor Cyan
+        Write-Host '     The limits of all your accounts in Thread Details. The extension of 1 includes it'
+        Write-Host '  Previews: https://github.com/ShadowGrey000/T3-Code-system24-Theme#choose-what-to-install'
+        while ($true) {
+            $answer = (Read-Host '  What do you want to install? One or more numbers, such as 1,2. Enter for 2').Trim()
+            if (!$answer) { $answer = '2' }
+            if ($answer -match '^[1-3]([\s,+]+[1-3])*$') { break }
+            Write-Host "  '$answer' is not a choice. Enter 1, 2 or 3, or several, such as 1,2." -ForegroundColor Yellow
+        }
+        $others = @('1', '3' | Where-Object { $answer.Contains($_) })
+        if (!$answer.Contains('2')) { Install-Others; return }
     }
 
     if (!(Test-Path -LiteralPath (Split-Path $themes))) { throw "T3 Code has not been set up in $t3Home. Open it once, then run this again." }
@@ -142,4 +177,5 @@ param([string]$Theme, [string]$Accent, [switch]$Yes, [switch]$Uninstall)
     } finally {
         Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
     }
+    if ($others) { Install-Others }
 } $PSScriptRoot

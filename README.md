@@ -14,7 +14,7 @@ The look of [shadowgrey000.vercel.app](https://shadowgrey000.vercel.app/): darke
 
 ![The same chat with the SHADOW theme. A cyan accent, a grid with frame pieces behind the chat, and labels in brackets.](docs/shadow.png)
 
-[Install](#install) · [Accent color](#change-the-accent-color) · [T3 Code versions](#t3-code-versions) · [Uninstall](#uninstall) · [Troubleshooting](#troubleshooting) · [Edit the themes](#edit-the-themes)
+[Install](#install) · [Choose what to install](#choose-what-to-install) · [Accent color](#change-the-accent-color) · [T3 Code versions](#t3-code-versions) · [Uninstall](#uninstall) · [Troubleshooting](#troubleshooting) · [Edit the themes](#edit-the-themes)
 
 ## Install
 
@@ -32,7 +32,21 @@ irm https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Theme/main/
 curl -fsSL https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Theme/main/install.sh | sh
 ```
 
-To get SHADOW without questions, on Windows:
+### Choose what to install
+
+On Windows the command first asks which of these you want. Enter alone installs the theme. Enter one number or several, such as `1,2`.
+
+| | What you get | Preview |
+| --- | --- | --- |
+| **1. T3 Model Router** | [An app and extension](https://github.com/ShadowGrey000/T3-Model-Router) that pick the account, model and effort of your requests | [![The General page of T3 Model Router, with a map from one prompt to three tasks](https://raw.githubusercontent.com/ShadowGrey000/T3-Model-Router/main/docs/screenshots/general.png)](https://raw.githubusercontent.com/ShadowGrey000/T3-Model-Router/main/docs/screenshots/general.png) |
+| **2. T3 Code system24** | This theme. It asks for the look, system24 or SHADOW, and the accent color | [![A T3 Code chat with the system24 theme](docs/system24.png)](docs/system24.png) [![The same chat with the SHADOW theme](docs/shadow.png)](docs/shadow.png) |
+| **3. Account usage** | The limits of all your Codex, Claude and Antigravity accounts in Thread Details. The extension of 1 includes it | [![Usage cards of three providers, ordered by limit and by account](https://raw.githubusercontent.com/ShadowGrey000/T3-Model-Router/main/docs/screenshots/account-usage.png)](https://raw.githubusercontent.com/ShadowGrey000/T3-Model-Router/main/docs/screenshots/account-usage.png) |
+
+1 and 3 come from the installer of T3 Model Router. T3 Code must be closed for them. The macOS and Linux command installs only the theme.
+
+### Without questions
+
+To get SHADOW, on Windows:
 
 ```powershell
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Theme/main/install.ps1))) -Theme shadow -Yes
@@ -112,8 +126,8 @@ Delete themes you copied or added from a file with the trash icon in **Settings 
 
 | PowerShell | Shell | Effect |
 | --- | --- | --- |
-| `-Theme shadow` | `--theme shadow` | Use `system24` or `shadow` and skip the question |
-| `-Accent green` | `--accent green` | Use this color and skip the question. Also takes `'#7fc8a9'` |
+| `-Theme shadow` | `--theme shadow` | Use `system24` or `shadow` and skip the questions about the theme and what to install |
+| `-Accent green` | `--accent green` | Use this color and skip the same questions. Also takes `'#7fc8a9'` |
 | `-Yes` | `--yes` | Ask nothing. Installs system24, or updates SHADOW if you have only that one, and keeps the current accent |
 | `-Uninstall` | `--uninstall` | Remove both themes, or the one you name |
 
