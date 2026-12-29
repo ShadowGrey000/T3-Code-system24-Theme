@@ -34,7 +34,7 @@ curl -fsSL https://raw.githubusercontent.com/ShadowGrey000/T3-Code-system24-Them
 
 ### Choose what to install
 
-On Windows the command first asks which of these you want. Enter alone installs the theme. Enter one number or several, such as `1,2`.
+On Windows the command first asks which of these you want. Move with the arrow keys, select with Space and install with Enter. Enter alone installs the theme.
 
 | | What you get | Preview |
 | --- | --- | --- |

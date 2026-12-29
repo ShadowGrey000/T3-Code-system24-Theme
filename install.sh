@@ -23,11 +23,13 @@ main() {
         esac
         shift
     done
+    start_ui
     T3CODE_HOME=${T3CODE_HOME:-$HOME/.t3}
     export T3CODE_HOME
     themes=$T3CODE_HOME/userdata/themes
 
     if [ "$uninstall" ]; then
+        title 'Removing T3 Code // system24'
         removed='' current=$(run_t3 theme show || true)
         for id in ${id:-system24 shadow}; do
             [ -f "$themes/$id.json" ] || continue
@@ -36,20 +38,21 @@ main() {
             esac
             rm -f "$themes/$id.json"
             removed=1
-            echo "$(name_of "$id") removed."
+            step 'Removed' "$(name_of "$id")"
         done
-        [ "$removed" ] || echo 'The theme is not installed.'
+        if [ "$removed" ]; then finish 'Done.'; else finish 'The theme is not installed.'; fi
         return
     fi
 
     [ -d "$T3CODE_HOME/userdata" ] || fail "T3 Code has not been set up in $T3CODE_HOME. Open it once, then run this again."
+    title 'T3 Code system24 setup'
     if [ ! "$id" ]; then
         id=system24
         # An update without a question keeps SHADOW when that is the only one installed.
         if [ -f "$themes/shadow.json" ] && [ ! -f "$themes/system24.json" ]; then id=shadow; fi
         # The script itself may be stdin, so the answer comes from the terminal.
         while [ ! "$yes$accent" ] && { : </dev/tty; } 2>/dev/null; do
-            printf 'Theme: system24 or shadow. Enter for %s: ' "$id" >/dev/tty
+            ask "Theme: system24 or shadow. Enter for $id:"
             read -r answer </dev/tty || break
             case $(printf %s "$answer" | tr 'A-Z' 'a-z') in
                 '') break ;;
@@ -71,7 +74,7 @@ main() {
         [ ! -f "$installed" ] || current=$(sed -n 's/.*"accent": *"\(#[0-9a-fA-F]\{6\}\)".*/\1/p' "$installed" | head -n 1)
         color=${current:-$(color_of "$first")}
         while [ ! "$yes" ] && { : </dev/tty; } 2>/dev/null; do
-            printf 'Accent color: %s or #rrggbb. Enter for %s: ' "$names" "${current:-$first}" >/dev/tty
+            ask "Accent color: $names or #rrggbb. Enter for ${current:-$first}:"
             read -r answer </dev/tty || break
             [ "$answer" ] || break
             if picked=$(color_of "$answer"); then color=$picked; break; fi
@@ -90,21 +93,96 @@ main() {
     # The file name becomes the id of the theme.
     sed "s/^  \"accent\": *\"[^\"]*\"/  \"accent\": \"$color\"/" "$work/original.json" >"$work/$id.json"
 
+    step 'Accent' "$color"
     if run_t3 theme set "$work/$id.json" >/dev/null; then
-        echo "$name is on. T3 Code switches to it by itself."
+        result="$name is on. T3 Code switches to it by itself."
     else
         mkdir -p "$themes"
         cp "$work/$id.json" "$installed"
-        echo "$name is installed. Turn it on in T3 Code: Settings, Appearance, $name."
+        result="$name is installed. Turn it on in T3 Code: Settings, Appearance, $name."
     fi
     version=$(run_t3 --version | sed -n 's/.*[^0-9]*\([0-9][0-9]*\.[0-9][0-9]*\.[0-9][0-9]*\).*/\1/p' | head -n 1) || true
     case $version in
-        0.0.*|0.1.[0-9]) echo "T3 Code $version uses only the colors. Update it to 0.1.10 or newer for the frames and labels." ;;
+        0.0.*|0.1.[0-9]) note "T3 Code $version uses only the colors. Update it to 0.1.10 or newer for the frames and labels." ;;
     esac
-    echo 'Another accent later: run this again, or duplicate the theme in Settings, Appearance.'
+    step 'Another accent' 'run this again, or duplicate the theme in Settings, Appearance'
+    finish "$result"
 }
 
+# <shared look>
+accent_rgb='189;140;218' accent_256=140
+logo() {
+    row '219;192;235' 182 '████████╗██████╗      ██████╗ ██████╗ ██████╗ ███████╗'
+    row '206;169;227' 182 '╚══██╔══╝╚════██╗    ██╔════╝██╔═══██╗██╔══██╗██╔════╝'
+    row '194;149;221' 140 '   ██║    █████╔╝    ██║     ██║   ██║██║  ██║█████╗'
+    row '174;129;201' 140 '   ██║    ╚═══██╗    ██║     ██║   ██║██║  ██║██╔══╝'
+    row '144;106;166' 97 '   ██║   ██████╔╝    ╚██████╗╚██████╔╝██████╔╝███████╗'
+    row '110;81;126' 60 '   ╚═╝   ╚═════╝      ╚═════╝ ╚═════╝ ╚═════╝ ╚══════╝'
+}
+# Colors and the logo need a terminal. Anything else gets plain lines.
+start_ui() {
+    fancy=''
+    [ -t 1 ] && [ ! "${NO_COLOR:-}" ] && [ "${TERM:-dumb}" != dumb ] || return 0
+    case ${LC_ALL:-${LC_CTYPE:-${LANG:-}}} in *[Uu][Tt][Ff]*) ;; *) return 0 ;; esac
+    width=$(tput cols 2>/dev/null) || width=80
+    [ "$width" -ge 60 ] || return 0
+    fancy=1
+    esc=$(printf '\033')
+    bold="$esc[1m" off="$esc[0m"
+    accent_on=$(tone "$accent_rgb" "$accent_256")
+    dim=$(tone '128;134;139' 245)
+}
+# Terminal on older macOS versions has only 256 colors.
+tone() {
+    case ${COLORTERM:-} in truecolor|24bit) printf '%s[38;2;%sm' "$esc" "$1" ;; *) printf '%s[38;5;%sm' "$esc" "$2" ;; esac
+}
+row() { printf '  %s%s%s\n' "$(tone "$1" "$2")" "$3" "$off"; }
+title() {
+    [ "$fancy" ] || { echo "$1"; return; }
+    echo
+    [ "$width" -lt 78 ] || { logo; echo; }
+    printf '  %s●%s  %s%s%s\n' "$accent_on" "$off" "$bold" "$1" "$off"
+}
+gap() { printf '  %s│%s\n' "$accent_on" "$off"; }
+step() {
+    [ "$fancy" ] || { echo "  $1: $2"; return; }
+    gap
+    lead="├─●  $(printf '%-16s' "$1")"
+    printf '%s\n' "$2" | fold -s -w $((width - 24)) | while IFS= read -r line; do
+        printf '  %s%s%s%s%s%s\n' "$accent_on" "$lead" "$off" "$dim" "$line" "$off"
+        lead='│                    '
+    done
+}
+note() {
+    [ "$fancy" ] || { echo "  $1"; return; }
+    gap
+    mark='!'
+    printf '%s\n' "$1" | fold -s -w $((width - 9)) | while IFS= read -r line; do
+        printf '  %s│ %s%s  %s\n' "$accent_on" "$mark" "$off" "$line"
+        mark=' '
+    done
+}
+# finish TEXT [STEP...] ends with numbered steps.
+finish() {
+    if [ "$fancy" ]; then gap; printf '  %s└─►  %s%s\n' "$accent_on" "$1" "$off"; else echo "  $1"; fi
+    shift
+    number=0
+    for text; do
+        number=$((number + 1))
+        if [ ! "$fancy" ]; then echo "  $number. $text"; continue; fi
+        lead="$number."
+        printf '%s\n' "$text" | fold -s -w $((width - 12)) | while IFS= read -r line; do
+            printf '       %s %s\n' "$lead" "$line"
+            lead='  '
+        done
+    done
+    echo
+}
 fail() { echo "$1" >&2; exit 1; }
+# </shared look>
+ask() {
+    if [ "$fancy" ]; then gap >/dev/tty; printf '  %s│ ?%s  %s ' "$accent_on" "$off" "$1" >/dev/tty; else printf '%s ' "$1" >/dev/tty; fi
+}
 
 name_of() { if [ "$1" = shadow ]; then echo SHADOW; else echo "$1"; fi; }
 
